@@ -1,6 +1,5 @@
 # 20 — Comprendre l'apprentissage du modèle (les trois entraînements, expliqués simplement)
 
-> Lecteur : toi, ton encadrant, un jury. Aucun prérequis. Chaque mot technique est expliqué la première fois.
 > Tous les chiffres viennent des journaux d'entraînement et des tests réels (Colab, Kaggle, PC). Détails techniques :
 > [`19-entrainement-et-tests-reels.md`](19-entrainement-et-tests-reels.md).
 
