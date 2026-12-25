@@ -11,8 +11,20 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-TITLE = re.compile(
-    r"\bRecomm(?:a|e)ndation\s+(?:n\s*[°o]\s*|no\.?\s*|#\s*)?(\d{1,2})\s*[–—:\-]\s*", re.IGNORECASE)
+# Titre de recommandation. Deux gabarits :
+# - « Recommandation n° 1 – Titre » (séparateur, majuscule ou non) ;
+# - gabarit Cour des comptes européenne 2026 : « Recommandation n° 1 » puis le titre sur la ligne suivante, sans
+#   séparateur (dans le texte extrait, une simple espace). Pour ne pas prendre une mention (« la recommandation
+#   n° 3 visait »), ce cas exige « Recommandation » avec une majuscule et un titre qui commence par une majuscule.
+_NUM = r"(?i:n\s*[°o]\s*|no\.?\s*|#\s*)?(\d{1,2})"
+TITLE_PATTERN = (rf"\b(?:(?i:recomm[ae]ndation)\s+{_NUM}\s*[–—:\-]\s*"
+                 rf"|Recomm[ae]ndation\s+{_NUM}\s+(?=[A-ZÀ-ÝÉÈ]))")
+TITLE = re.compile(TITLE_PATTERN)
+
+
+def title_number(m: re.Match) -> int:
+    """Numéro d'un titre trouvé par ``TITLE`` (l'un des deux groupes, selon le gabarit)."""
+    return int(m.group(1) or m.group(2))
 DEADLINE = re.compile(
     r"(?:Quand\s*\?|[ÉE]ch[ée]ance\s*:|D[ée]lai\s*:|Calendrier\s*:|Date\s+(?:cible|de\s+mise\s+en\s+[œo]e?uvre)\s*:"
     r"|When\s*\?|Timeframe\s*:|Target\s+(?:implementation\s+)?date\s*:)\s*(.{3,160}?)(?:\.(?=\s|$)|\n\n|$)",
@@ -21,7 +33,10 @@ SUB = re.compile(r"(?:(?<=\s)|^)([a-h])\)\s+")
 POINTS = re.compile(r"\((?:voir\s+)?(?:les\s+)?(?:points?|paragraphes?|paragraphs?|§)\s+([^)]{1,80})\)", re.IGNORECASE)
 CONCLUSIONS = re.compile(r"\bConclusions?\s+(?:et|and)\s+recomm[ae]ndations?\b", re.IGNORECASE)
 # fin du titre : début de la phrase d'introduction
-INTRO_START = re.compile(r"(?<=\S)\s+(?=(?:La|Le|Les|L'|L’|Nous|Il|Elle|Ce|Cette|The|We|It)\s)")
+# (« Pour le programme… », « En ce qui concerne… », « Dans le programme… » : gabarit 2026 de la Cour)
+INTRO_WORDS = (r"(?:La|Le|Les|L'|L’|Nous|Il|Elle|Ce|Cette|Pour|Dans|En|Afin|D'ici|D’ici|Au|Aux|Lors|Sur"
+               r"|The|We|It|For|In|By|To)")
+INTRO_START = re.compile(rf"(?<=\S)\s+(?={INTRO_WORDS}\s)")
 
 
 @dataclass
@@ -70,7 +85,7 @@ def _clean(t: str) -> str:
 def parse(full: str, spans: list[Span]) -> dict[int, dict]:
     """n° → {title, intro, sub_points, deadline, points, quote, page, chunk_id}. Prend, pour chaque numéro,
     l'occurrence suivie d'un vrai contenu (pas une mention dans le sommaire ou la synthèse)."""
-    hits = [(m.start(), m.end(), int(m.group(1))) for m in TITLE.finditer(full)]
+    hits = [(m.start(), m.end(), title_number(m)) for m in TITLE.finditer(full)]
     found: dict[int, dict] = {}
     concs = [m.start() for m in CONCLUSIONS.finditer(full)]
     for i, (start, body_start, n) in enumerate(hits):

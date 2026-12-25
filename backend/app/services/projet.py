@@ -21,6 +21,7 @@ from sqlalchemy import Engine, delete, insert, select, update
 
 from ..domain.ids import new_id
 from ..storage import schema as s
+from . import reco_details as _RD
 
 LOGO_MAX_OCTETS = 100_000  # après redimensionnement
 LOGO_COTE = 256
@@ -28,14 +29,14 @@ RAPPORT = "diagnostic"  # rôle des documents traités comme rapports d'audit
 ACTIFS = ("proposed", "validated")
 
 # Titre numéroté : « Recommandation n° 1 – Titre », « Recommandation 2 : Titre », « Recommendation 3 - Title »
-_TITRE = re.compile(
-    r"\bRecomm(?:a|e)ndation\s+(?:n\s*[°o]\s*|no\.?\s*|#\s*)?(\d{1,2})\s*[–—:\-]\s*((?:(?!\bRecomm[ae]ndation\s).){3,300})", re.DOTALL)
+# Même règle que le contenu détaillé (reco_details) : avec séparateur, ou titre à la ligne (gabarit 2026).
+_TITRE = re.compile(_RD.TITLE_PATTERN + r"((?:(?!\bRecomm[ae]ndation\s).){3,300})", re.DOTALL)
 # Numéros cités ailleurs : « recommandation n° 3 », « recommandations 1 à 4 ». Pas de trait d'union pour une
 # plage : « Conclusions et recommandations 85 - 91 » (sommaire) désigne des points, pas des recommandations.
 _CITE = re.compile(r"\b[Rr]ecomm(?:a|e)ndations?\s+(?:n\s*[°o]s?\s*|nos?\.?\s*)?(\d{1,2})\b"
                    r"(?:\s*(?:à|to|et|and)\s*(\d{1,2})\b)?(?!\s*[-–])")
 MAX_NUMERO = 30
-_FIN_TITRE = re.compile(r"(?<=\S)\s+(?=(?:La|Le|Les|L'|Nous|Il|Elle|The|We|It)\s)|[.;](?:\s|$)")
+_FIN_TITRE = re.compile(rf"(?<=\S)\s+(?={_RD.INTRO_WORDS}\s)|[.;](?:\s|$)")
 
 
 def _now() -> datetime:
@@ -145,9 +146,9 @@ def detecter(textes: list[tuple[str, int | None, str]]) -> tuple[list[dict], lis
     cites: set[int] = set()
     for chunk_id, page, texte in textes:
         for m in _TITRE.finditer(texte):
-            n = int(m.group(1))
+            n = _RD.title_number(m)
             if 1 <= n <= MAX_NUMERO and n not in titres:
-                titres[n] = {"number": n, "page": page, "title": _titre(m.group(2)), "chunk_id": chunk_id}
+                titres[n] = {"number": n, "page": page, "title": _titre(m.group(3)), "chunk_id": chunk_id}
         for m in _CITE.finditer(texte):
             a = int(m.group(1))
             b = int(m.group(2)) if m.group(2) else a
