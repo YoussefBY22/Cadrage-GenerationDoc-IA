@@ -27,8 +27,29 @@ SEV_FR = {3: "élevée", 2: "moyenne", 1: "faible"}
 ATTACH_MIN = 0.55  # sens minimal pour rattacher un constat sans recommandation à une initiative
 
 
+_ORD = {"premier": 1, "1er": 1, "first": 1, "deuxième": 2, "deuxieme": 2, "second": 2, "2e": 2,
+        "troisième": 3, "troisieme": 3, "third": 3, "3e": 3, "quatrième": 4, "quatrieme": 4, "fourth": 4, "4e": 4}
+
+
+def _period_end(low: str) -> int | None:
+    """Dernier mois d'un trimestre ou d'un semestre : « premier trimestre 2028 », « T1 2028 », « Q3 2027 »,
+    « second semestre », « mi-2027 » / « mid-2027 » (fin juin). None si rien de tel."""
+    m = re.search(r"\b(premier|1er|first|deuxième|deuxieme|second|2e|troisième|troisieme|third|3e|quatrième"
+                  r"|quatrieme|fourth|4e)\s+(trimestre|quarter|semestre|semester|half)", low)
+    if m:
+        n = _ORD[m.group(1)]
+        return n * 3 if m.group(2) in ("trimestre", "quarter") else (6 if n == 1 else 12)
+    m = re.search(r"\b[tq]([1-4])\b", low)
+    if m:
+        return int(m.group(1)) * 3
+    if re.search(r"\b(?:mi|mid)[- ]?20\d{2}\b", low):
+        return 6
+    return None
+
+
 def parse_deadline(text: str | None) -> date | None:
-    """« D'ici à décembre 2023 » → 2023-12-31 ; « fin 2024 » / « 2025 » → 31 décembre ; sinon None."""
+    """« D'ici à décembre 2023 » → 2023-12-31 ; « fin 2024 » / « 2025 » → 31 décembre ;
+    « premier trimestre 2028 » → 2028-03-31 ; « mi-2027 » → 2027-06-30 ; sinon None."""
     if not text:
         return None
     low = text.lower()
@@ -36,7 +57,9 @@ def parse_deadline(text: str | None) -> date | None:
     if not year:
         return None
     y = int(year.group(1))
-    month = next((n for m, n in MOIS.items() if re.search(rf"\b{m}\b", low)), 12)
+    month = next((n for m, n in MOIS.items() if re.search(rf"\b{m}\b", low)), None)
+    if month is None:
+        month = _period_end(low) or 12
     if month == 12:
         return date(y, 12, 31)
     return date.fromordinal(date(y, month + 1, 1).toordinal() - 1)
