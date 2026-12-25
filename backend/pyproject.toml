@@ -38,6 +38,7 @@ markers = [
 [tool.ruff]
 line-length = 100
 target-version = "py312"
+extend-exclude = ["eval/kaggle/*.ipynb"]  # carnet généré (eval/kaggle/make_notebook.py)
 
 [tool.setuptools.packages.find]
 include = ["app*"]
