@@ -168,6 +168,33 @@ def _rows(c, dossier_id):
                      .where(f.dossier_id == dossier_id)).all()
 
 
+def before_observations(eng, dossier_id: str, rows) -> list[tuple[str, int, int]]:
+    """Constats pris avant les observations du rapport : [(id, paragraphe, début des observations)].
+    Le début est lu dans les recommandations du rapport (paragraphes qu'elles citent), sans modèle."""
+    from .reco_details import Locator, assemble, observations_start, paragraph_at
+    ch = s.chunks.c
+    with eng.connect() as c:
+        chunks = c.execute(select(ch.id, ch.document_id, ch.page_start, ch.page_end, ch.text)
+                           .where(ch.dossier_id == dossier_id).order_by(ch.document_id, ch.ordinal)).all()
+    doc_of = {x.id: x.document_id for x in chunks}
+    out = []
+    for doc in {x.document_id for x in chunks}:
+        mine = [r for r in rows if any(doc_of.get(i) == doc for i in (r.source_ids or []))]
+        if not mine:
+            continue
+        full, spans = assemble([(x.id, x.page_start, x.page_end, x.text) for x in chunks if x.document_id == doc])
+        start = observations_start(full, spans)
+        if start is None:
+            continue
+        loc = Locator(full)
+        for r in mine:
+            pos = loc.find(r.quote or r.text)
+            para = paragraph_at(full, pos) if pos is not None else None
+            if para is not None and para < start:
+                out.append((r.id, para, start))
+    return out
+
+
 def clean(repo, provider, dossier_id: str, *, rewrite: bool = True, embed_provider=None) -> dict:
     """Nettoie les constats pas encore traités (`kind` vide). Idempotent ; réversible ligne par ligne."""
     job = jobs.current()
@@ -190,6 +217,9 @@ def clean(repo, provider, dossier_id: str, *, rewrite: bool = True, embed_provid
         why = noise_reason(r.quote or r.text)
         if why:
             noisy[r.id] = why
+    for fid, para, start in before_observations(eng, dossier_id, [r for r in rows if r.id not in noisy]):
+        noisy[fid] = (f"Introduction, synthèse ou méthode du rapport (§ {para}, avant les observations qui "
+                      f"commencent au § {start}) : contexte, pas un constat détaillé — à rétablir si besoin")
     with eng.begin() as c:
         for fid, why in noisy.items():
             c.execute(update(s.findings).where(s.findings.c.id == fid).values(

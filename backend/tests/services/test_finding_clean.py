@@ -78,3 +78,42 @@ def test_regle_simple_corrigee_et_fusion_prudente():
         "Les lignes directrices donnaient des orientations concernant la planification et la justification du recours.")
     assert fc.same_finding("Seules certaines directions générales procédaient à des évaluations ex post une fois les contrats achevés.",
                            "Seules certaines directions générales procédaient à des évaluations ex post une fois les contrats conclus.")
+
+
+def test_debut_des_observations():
+    from app.services.reco_details import observations_start
+    full, spans = assemble(RAPPORT)
+    assert observations_start(full, spans) == 18  # plus petit paragraphe cité (points 18 à 26 / 34 à 36)
+    seule = [RAPPORT[0], RAPPORT[1]]  # une seule recommandation qui cite des points : on ne devine rien
+    full1, spans1 = assemble(seule)
+    assert observations_start(full1, spans1) is None
+
+
+def test_constat_de_l_introduction_ecarte(repo):
+    """Un constat pris dans l'introduction (avant les observations) est écarté comme contexte, avec sa raison ;
+    un constat des observations reste."""
+    from types import SimpleNamespace
+
+    from sqlalchemy import select
+
+    from app.storage import schema as s
+    texte = ("04 Le programme disposait d'un budget de 79 milliards d'euros mais n'était pas évalué.\n"
+             "05 La Commission n'a pas analysé les besoins des PME.\n"
+             "06 Les appels ne visaient pas les technologies proches du marché (points 5 et 6).\n"
+             "Recommandation n° 1 – Mieux cibler\nLa Commission devrait cibler.\nQuand? D'ici fin 2027.\n"
+             "07 Le suivi ne couvrait pas les résultats (points 7 et 8).\n"
+             "Recommandation n° 2 – Mieux suivre\nLa Commission devrait suivre.\nQuand? D'ici fin 2028.")
+    from app.llm import FakeProvider
+    from app.services import ingestion
+    from tests.services.test_generation import USER
+    did = repo.create_dossier("D", "Client", "fr", "usr_dev")
+    doc = ingestion.ingest(repo, FakeProvider(), did, "rapport.txt", texte.encode(), USER, role="diagnostic")
+    with repo.engine.connect() as c:
+        cks = c.execute(select(s.chunks.c.id).where(s.chunks.c.dossier_id == did)).scalars().all()
+    rows = [SimpleNamespace(id="fa", quote="Le programme disposait d'un budget de 79 milliards d'euros mais "
+                            "n'était pas évalué.", text="", source_ids=cks),
+            SimpleNamespace(id="fb", quote="La Commission n'a pas analysé les besoins des PME.", text="",
+                            source_ids=cks)]
+    assert doc and cks
+    out = fc.before_observations(repo.engine, did, rows)
+    assert out == [("fa", 4, 5)]
