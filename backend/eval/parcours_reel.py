@@ -93,6 +93,9 @@ def parcours(pdfs: list[Path], out: Path, label: str, mode: str, fake: bool) -> 
         def handler(prompt, schema):  # faux modèle : nomme aussi les axes (regroupement par le sens)
             if schema.__name__ == "LLMAxisName":
                 return {"name": "Axe de test"}
+            if schema.__name__ == "LLMRewrite":  # nettoyage : reformulation et nature
+                q = prompt.split("PHRASE DU RAPPORT : « ", 1)[-1].split(" »", 1)[0]
+                return {"nature": "probleme", "texte": "Il a été constaté que " + q[:1].lower() + q[1:]}
             return honest(prompt, schema)
         provider = FakeProvider(handler=handler)
     ch = Chrono()
@@ -110,12 +113,23 @@ def parcours(pdfs: list[Path], out: Path, label: str, mode: str, fake: bool) -> 
         ch.run("1. import et indexation", ingest, documents=len(pdfs))
 
         def findings():
-            ext = _check(api.post(f"{A}/dossiers/{did}/findings:extract")).json()
-            counts["constats"] = len(ext["findings"])
-            for f in ext["findings"]:
+            # même chemin que l'interface : tâche de fond = lecture PUIS nettoyage (bruit, doublons, nature)
+            job = _check(api.post(f"{A}/dossiers/{did}/jobs", json={"kind": "findings"}), 202).json()
+            while job["status"] == "running":
+                time.sleep(2)
+                job = _check(api.get(f"{A}/jobs/{job['id']}")).json()
+            if job["status"] != "done":
+                raise RuntimeError(f"tâche {job['status']} : {job.get('error')}")
+            counts["nettoyage"] = {k: v for k, v in (job["result"] or {}).get("clean", {}).items()}
+            items = _check(api.get(f"{A}/dossiers/{did}/findings")).json()
+            actifs = [f for f in items if f.get("status", "active") == "active"]
+            counts["constats"] = len(items)
+            counts["constats_actifs"] = len(actifs)
+            counts["natures"] = {k: sum(1 for f in actifs if f.get("kind") == k) for k in ("probleme", "positif", "contexte")}
+            for f in actifs:  # le consultant valide ce qui reste ; ici, validation automatique (mesure)
                 _check(api.patch(f"{A}/findings/{f['id']}", json={"validated": True}))
-            return ext
-        ch.run("2. constats (lecture par le modèle)", findings)
+            return job
+        ch.run("2. constats (lecture + nettoyage, comme l'interface)", findings)
 
         def recos():
             r = _check(api.post(f"{A}/dossiers/{did}/recommendations:extract")).json()

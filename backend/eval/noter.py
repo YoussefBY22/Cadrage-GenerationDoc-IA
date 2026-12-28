@@ -52,7 +52,10 @@ def noter(res_dir: Path, gold: dict) -> dict:
     couverts = [g for g in gold["constats_attendus"] if any(p in g["paragraphes"] for p in paras)]
     ecarter = set(gold["a_ecarter"]["methode"]) | set(gold["a_ecarter"]["contexte"])
     bruit = [f for f in actifs if f.get("paragraph") in ecarter]
-    positifs_actifs = [f for f in actifs if f.get("paragraph") in set(gold["positifs"])]
+    # un point positif n'est une erreur que s'il est présenté comme un problème (nature « positif » = juste)
+    positifs_actifs = [f for f in actifs if f.get("paragraph") in set(gold["positifs"])
+                       and f.get("kind") not in ("positif",)]
+    natures = {k: sum(1 for f in actifs if f.get("kind") == k) for k in ("probleme", "positif", "contexte")}
     sans_para = [f for f in actifs if f.get("paragraph") is None]
     par_reco = {}
     for g in gold["constats_attendus"]:
@@ -70,7 +73,7 @@ def noter(res_dir: Path, gold: dict) -> dict:
                              "initiatives": c.get("initiatives"), "initiatives_attendues": fdr.get("initiatives"),
                              "vagues": c.get("vagues")},
         "constats": {"actifs": len(actifs), "total": len(constats),
-                     "couverture": round(len(couverts) / len(gold["constats_attendus"]), 3),
+                     "couverture": round(len(couverts) / len(gold["constats_attendus"]), 3) if gold["constats_attendus"] else None,
                      "couverts": len(couverts), "attendus": len(gold["constats_attendus"]),
                      "par_recommandation": {str(k): f"{v[0]}/{v[1]}" for k, v in sorted(par_reco.items())},
                      "manques": [f"§ {'-'.join(map(str, g['paragraphes']))} : {g['resume']}"
@@ -78,7 +81,7 @@ def noter(res_dir: Path, gold: dict) -> dict:
                      "bruit_methode_contexte": len(bruit),
                      "bruit_detail": sorted({f.get('paragraph') for f in bruit}),
                      "positifs_gardes_comme_constats": len(positifs_actifs),
-                     "sans_paragraphe": len(sans_para)},
+                     "sans_paragraphe": len(sans_para), "natures": natures},
         "tdr": c.get("tor"), "cdc": c.get("cdc"),
     }
     return note
@@ -92,11 +95,11 @@ def markdown(n: dict) -> str:
          f"- Recommandations : **{r['score'] * 100:.0f} %** (trouvée, titre exact, sous-points, échéance)",
          (f"- Feuille de route : {f['axes']} axes / {f['axes_attendus']} attendus · "
          f"{f['initiatives']} initiatives / {f['initiatives_attendues']} attendues · vagues {f['vagues']}"),
-         (f"- Constats : **couverture {k['couverture'] * 100:.0f} %** ({k['couverts']}/{k['attendus']}) · "
+         (f"- Constats : **couverture {'non notée' if k['couverture'] is None else f'{k["couverture"] * 100:.0f} %'}** ({k['couverts']}/{k['attendus']}) · "
          f"par recommandation {k['par_recommandation']} · {k['actifs']} actifs"),
          (f"- Bruit : {k['bruit_methode_contexte']} constats pris dans la méthode ou le contexte "
-         f"{k['bruit_detail']} · {k['positifs_gardes_comme_constats']} points positifs gardés · "
-         f"{k['sans_paragraphe']} sans paragraphe"),
+         f"{k['bruit_detail']} · {k['positifs_gardes_comme_constats']} points positifs présentés comme problèmes · "
+         f"{k['sans_paragraphe']} sans paragraphe · natures {k['natures']}"),
          f"- TdR : {n['tdr']} · CdC : {n['cdc']}", "", "| Reco | Trouvée | Titre exact | Sous-points | Échéance |",
          "|---|---|---|---|---|"]
     for x in r["detail"]:
