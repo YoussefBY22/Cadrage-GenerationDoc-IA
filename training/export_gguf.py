@@ -168,7 +168,8 @@ def export(adapter_dir: Path | None, out_dir: Path, base_tag: str = "qwen3:4b",
             shutil.rmtree(merged, ignore_errors=True)
             f16.unlink(missing_ok=True)
     # LF obligatoire : en CRLF, le gabarit change les jetons envoyés au modèle (constaté le 22/11).
-    (out_dir / "Modelfile").write_text(modelfile_text(base_modelfile_text(), "model.gguf"),
+    licence = LICENCE_BASE if base_tag == "qwen3:4b" else f"Apache-2.0 ({base_tag})"
+    (out_dir / "Modelfile").write_text(modelfile_text(base_modelfile_text(), "model.gguf", licence),
                                        encoding="utf-8", newline="\n")
     (out_dir / "model.gguf.sha256").write_text(f"{file_sha256(gguf)}  model.gguf\n", encoding="utf-8", newline="\n")
     verify_export(out_dir)

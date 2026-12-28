@@ -174,6 +174,17 @@ class Locator:
         return None
 
 
+def observations_start(full: str, spans: list[Span]) -> int | None:
+    """Premier paragraphe des observations : le plus petit paragraphe que les recommandations citent à l'appui
+    (« (points 23 à 60) »). Avant lui : introduction, synthèse, étendue et méthode de l'audit. None si le rapport
+    n'a pas au moins deux recommandations qui citent des paragraphes (on ne devine rien)."""
+    cited = [min(d["points"]) for d in parse(full, spans).values() if d.get("points")]
+    if len(cited) < 2:
+        return None
+    start = min(cited)
+    return start if start >= 5 else None  # « points 1 à … » : citation atypique, on ne s'y fie pas
+
+
 def finding_links(full: str, sentences: dict[str, str], recs: list[dict]) -> dict[str, dict]:
     """constat → {paragraph, recommendation_ids} : le paragraphe du rapport où se trouve sa phrase, et les
     recommandations dont la conclusion cite ce paragraphe (« (points 18 à 26) »)."""

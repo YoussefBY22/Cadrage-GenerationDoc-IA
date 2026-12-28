@@ -409,7 +409,7 @@ def summary(cfg: RunConfig, store_root: Path) -> int:
         if best["step"] == 0:
             print("ATTENTION : aucun progrès sur la validation. Le modèle exporté vaut la base : n'en conclus rien.")
     print(f"Durée d'entraînement : {state.get('seconds', 0) / 60:.0f} min")
-    for tag in ("cadrage-4b-lora", "cadrage-4b-base"):
+    for tag in _tags(cfg).values():
         d = store_root / "modeles" / tag
         if (d / "model.gguf").is_file():
             sha = (d / "model.gguf.sha256").read_text("utf-8").split()[0]
@@ -418,6 +418,12 @@ def summary(cfg: RunConfig, store_root: Path) -> int:
             print(f"Pas encore exporté : {tag}")
     print(f"Et le fichier {store_root / 'modeles' / 'SHA256SUMS.txt'}")
     return OK
+
+
+def _tags(cfg: RunConfig) -> dict[str, str]:
+    """Noms des modèles produits, selon la taille du profil (« 4b » par défaut, « 8b » pour kaggle-8b)."""
+    taille = cfg.profile.get("taille", "4b")
+    return {"lora": f"cadrage-{taille}-lora", "base": f"cadrage-{taille}-base"}
 
 
 def export_latest(cfg: RunConfig, store_root: Path, what: str = "lora") -> int:
@@ -431,8 +437,9 @@ def export_latest(cfg: RunConfig, store_root: Path, what: str = "lora") -> int:
     best = Store(store_root / "meilleur").restore(cfg.run_dir / "a-exporter-meilleur")
     if best:  # la meilleure erreur de validation, pas forcément la dernière sauvegarde
         adapter, step = cfg.run_dir / "a-exporter-meilleur" / "adapter", best["state"]["step"]
-    jobs = {"lora": (adapter, "cadrage-4b-lora", f"LoRA au pas {step}"),
-            "base": (None, "cadrage-4b-base", "base Qwen3-4B, même chaîne")}
+    tags = _tags(cfg)
+    jobs = {"lora": (adapter, tags["lora"], f"LoRA au pas {step}"),
+            "base": (None, tags["base"], f"base {cfg.profile.get('base_tag', 'qwen3:4b')}, même chaîne")}
     adapter_dir, tag, label = jobs[what]
     out = cfg.run_dir / f"export-{what}"
     try:
@@ -472,7 +479,7 @@ def main(argv: list[str] | None = None) -> int:
     cfg = RunConfig(profile=p, run_id=p["name"], runs_dir=a.work, train_path=a.data / "train.jsonl",
                     val_path=a.data / "val.jsonl", save_every_min=p["save_every_min"],
                     min_free_gb=p["min_free_gb"], max_gpu_temp=p["max_gpu_temp"], simulate=a.simulate,
-                    base_tag=p.get("base_tag", "qwen3:4b"), ollama_tag="cadrage-4b-lora")
+                    base_tag=p.get("base_tag", "qwen3:4b"), ollama_tag=f"cadrage-{p.get('taille', '4b')}-lora")
     stop = guards.StopFlag()
     stop.install()
     try:
