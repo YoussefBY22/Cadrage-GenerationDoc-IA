@@ -134,6 +134,33 @@ for i, cell in enumerate(cells[1:], 1):
 
 # l'étape « Ollama » : démarre le serveur avec OLLAMA_MODELS déjà dans l'environnement ; rien d'autre à changer
 nb["cells"] = new
+
+# Variante 8b (profil training/profiles/kaggle-8b.yaml) : python ... <colab> <sortie> 8b
+TAILLE = sys.argv[3] if len(sys.argv) > 3 else "4b"
+if TAILLE == "8b":
+    REMPLACE = [
+        ("Qwen/Qwen3-4B", "Qwen/Qwen3-8B"), ("Qwen3-4B", "Qwen3-8B"),
+        ('BASE_REVISION = "1cfa9a7208912126459214e8b04321603b3df60c"',
+         'BASE_REVISION = "b968826d9c46dd6066d109eabc6255188de91218"'),
+        ("e.check_template()", 'e.check_template(\\"qwen3:8b\\")'),
+        ("qwen3:4b", "qwen3:8b"), ("etat-4b", "etat-8b"), ("cadrage-4b-", "cadrage-8b-"),
+        ('"--base-dir", BASE]', '"--base-dir", BASE, "--profile", "kaggle-8b"]'),
+        ("(8 Go, 5 à 10 min)", "(16 Go, 10 à 20 min)"), ("2,5 Go", "5 Go"),
+        ('sh("apt-get install -y -qq zstd")', 'sh("apt-get update -qq && apt-get install -y -qq zstd")'),
+    ]
+    # la variante 8b a besoin du profil kaggle-8b et des noms de modèles par taille : code de la branche main
+    import re as _re
+    for cell in nb["cells"]:
+        s = _re.sub(r'^CODE = "[0-9a-f]{40}".*$', 'CODE = "main"   # branche principale : la version utilisée est affichée à l\'étape 2', src(cell), flags=_re.M)
+        put(cell, s.replace('git -C {REPO} checkout -q FETCH_HEAD")',
+                            'git -C {REPO} checkout -q FETCH_HEAD"); print("Code :", sh(f"git -C {REPO} rev-parse HEAD").strip())'))
+    for cell in nb["cells"]:
+        s = src(cell)
+        for a, b in REMPLACE:
+            s = s.replace(a, b)
+        put(cell, s)
+    texte = "\n".join(src(c) for c in nb["cells"])
+    assert "Qwen3-4B" not in texte and "cadrage-4b" not in texte and "kaggle-8b" in texte, "variante 8b incomplète"
 nb["metadata"]["accelerator"] = "GPU"
 nb["metadata"]["kaggle"] = {"accelerator": "gpu", "isInternetEnabled": True, "language": "python", "sourceType": "notebook"}
 nb["metadata"].pop("colab", None)
