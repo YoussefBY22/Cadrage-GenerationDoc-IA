@@ -76,6 +76,30 @@ describe("SectionEditor", () => {
     expect(container.textContent).toContain("<b>Chiffre inventé");
   });
 
+  it("références lisibles : « Source n » avec le passage en infobulle, « Décision » en clair", async () => {
+    const withDecision: SectionDraft = {
+      ...section,
+      sentences: [{ ...section.sentences[0], decision_ids: ["d1"] }],
+    };
+    const { container } = render(
+      <SectionEditor section={withDecision} editable={false} onChange={() => {}} onSourceClick={() => {}} />,
+    );
+    await waitFor(() => expect(container.querySelectorAll("[data-source]").length).toBe(1));
+    const ref = container.querySelector("[data-source]") as HTMLElement;
+    expect(ref.textContent).toBe("Source 1");
+    expect(ref.title).toContain("P1");
+    expect(container.querySelector("[data-decision]")?.textContent).toBe("Décision");
+  });
+
+  it("section refusée : pas de « Preuves : 100 % »", async () => {
+    const refused: SectionDraft = { ...section, status: "insufficient_evidence", sentences: [], missing_evidence: "rien" };
+    render(
+      <SectionEditor section={refused} report={{ ...report, tpv: 1 }} editable={false} onChange={() => {}} onSourceClick={() => {}} />,
+    );
+    await waitFor(() => expect(screen.getByRole("note")).toBeInTheDocument());
+    expect(screen.queryByTestId("tpv-contexte")).toBeNull();
+  });
+
   it("refus de preuves : bandeau explicite", async () => {
     render(
       <SectionEditor

@@ -110,6 +110,12 @@ export default function DeliverableView({ id }: { id: string }) {
             <span>v{d.version}</span>
           </div>
           <h1>{TYPE_LABEL[d.type] ?? d.type.toUpperCase()}</h1>
+          {d.type !== "roadmap" && d.content.roadmap?.items?.[0] && (
+            <p className="muted" data-testid="for-initiative" style={{ margin: "4px 0 0" }}>
+              {m.forInitiative(d.content.roadmap.items[0].initiative.title)}
+              {d.content.roadmap.items[0].initiative.axis ? ` · ${d.content.roadmap.items[0].initiative.axis}` : ""}
+            </p>
+          )}
           {(d.modules ?? []).length > 0 && (
             <div className="row" style={{ marginTop: 6 }} data-testid="modules">
               {(d.modules ?? []).map((k) => (
@@ -155,7 +161,8 @@ export default function DeliverableView({ id }: { id: string }) {
         </div>
       )}
 
-      <div className="split with-panel">
+      {/* panneau « Source » seulement quand une preuve est ouverte : sinon il restait vide à côté du texte */}
+      <div className={source ? "split with-panel" : "split"}>
         <section>
           {specs.map(({ key, title: specTitle, requires_labels: needs }) => {
             const section = byKey.get(key);
@@ -277,7 +284,7 @@ export default function DeliverableView({ id }: { id: string }) {
             onError={(e) => setError(errText(e))}
           />
         </section>
-        <SourcePanel chunkId={source} onClose={() => setSource(null)} />
+        {source && <SourcePanel chunkId={source} onClose={() => setSource(null)} />}
       </div>
     </>
   );
