@@ -58,8 +58,13 @@ def modelfile_text(base_modelfile: str, gguf_name: str, licence: str = LICENCE_B
     return f'FROM ./{gguf_name}\n{template_body(base_modelfile).strip()}\nLICENSE "{licence}"\n'
 
 
-def base_modelfile_text() -> str:
-    return MODELFILE.read_text(encoding="utf-8")
+def base_modelfile_text(base_tag: str = "qwen3:4b") -> str:
+    """Modelfile de référence du modèle de base (gabarit et paramètres d'Ollama, figés dans le dépôt) :
+    training/ollama/qwen3-4b.Modelfile, qwen3-8b.Modelfile…"""
+    path = MODELFILE if base_tag == "qwen3:4b" else MODELFILE.with_name(base_tag.replace(":", "-") + ".Modelfile")
+    if not path.is_file():
+        raise ExportError(f"gabarit de référence absent pour {base_tag} : {path}")
+    return path.read_text(encoding="utf-8")
 
 
 def file_sha256(path: Path) -> str:
@@ -100,8 +105,9 @@ def _run(cmd: list[str], what: str, cwd: Path | None = None) -> str:
 def check_template(base_tag: str = "qwen3:4b") -> None:
     """Le gabarit figé dans le dépôt doit être celui que cet Ollama donne à `base_tag` (lecture seule)."""
     live = _run(["ollama", "show", "--modelfile", base_tag], "lecture du gabarit Ollama")
-    if not same_template(live, base_modelfile_text()):
-        raise ExportError(f"le gabarit de {base_tag} dans Ollama diffère de training/ollama/qwen3-4b.Modelfile")
+    if not same_template(live, base_modelfile_text(base_tag)):
+        raise ExportError(f"le gabarit de {base_tag} dans Ollama diffère de training/ollama/"
+                          f"{base_tag.replace(':', '-')}.Modelfile")
 
 
 def quantize_tool(llama: Path) -> Path:
@@ -169,7 +175,7 @@ def export(adapter_dir: Path | None, out_dir: Path, base_tag: str = "qwen3:4b",
             f16.unlink(missing_ok=True)
     # LF obligatoire : en CRLF, le gabarit change les jetons envoyés au modèle (constaté le 22/11).
     licence = LICENCE_BASE if base_tag == "qwen3:4b" else f"Apache-2.0 ({base_tag})"
-    (out_dir / "Modelfile").write_text(modelfile_text(base_modelfile_text(), "model.gguf", licence),
+    (out_dir / "Modelfile").write_text(modelfile_text(base_modelfile_text(base_tag), "model.gguf", licence),
                                        encoding="utf-8", newline="\n")
     (out_dir / "model.gguf.sha256").write_text(f"{file_sha256(gguf)}  model.gguf\n", encoding="utf-8", newline="\n")
     verify_export(out_dir)
