@@ -21,3 +21,13 @@ def test_modelfile_exporte_suit_le_modele_de_base():
 def test_gabarit_inconnu_refuse():
     with pytest.raises(e.ExportError):
         e.base_modelfile_text("qwen3:32b")
+
+
+def test_invite_8b_relevee_sur_ollama():
+    from training.train_lora import render_prompt
+    assert render_prompt("SYS", "USR", "qwen3:8b") == (
+        "<|im_start|>system\n\nSYS<|im_end|>\n<|im_start|>user\nUSR /no_think<|im_end|>\n"
+        "<|im_start|>assistant\n<think>\n\n</think>\n\n")
+    assert render_prompt("SYS", "USR") == render_prompt("SYS", "USR", "qwen3:4b")  # 4b inchangé
+    with pytest.raises(ValueError):
+        render_prompt("SYS", "USR", "qwen3:32b")
