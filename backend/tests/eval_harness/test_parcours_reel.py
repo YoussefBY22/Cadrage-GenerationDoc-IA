@@ -30,8 +30,15 @@ def test_parcours_faux_modele(tmp_path, monkeypatch):
     out = tmp_path / "out"
     code = parcours_reel.main(["--fake", "--pdf", str(pdf), "--out", str(out), "--label", "test"])
     res = json.loads((out / "parcours.json").read_text(encoding="utf-8"))
-    assert code == 0, res["steps"]
-    assert [s["step"][:2] for s in res["steps"]] == ["1.", "2.", "3.", "4.", "5.", "6.", "7."]
-    assert res["counts"]["constats"] > 0 and res["counts"]["initiatives"] > 0
+    ok = {s["step"][:2]: s["ok"] for s in res["steps"]}
+    assert {"1.", "2.", "3.", "4.", "6.", "7."} <= set(ok)  # 5. (TdR) seulement s'il y a une initiative
+    c = res["counts"]
+    # même chemin que l'interface : lecture puis nettoyage (bruit, doublons, nature)
+    assert c["constats"] > 0 and "nettoyage" in c and c["nettoyage"]["processed"] == c["constats"]
+    assert ok["1."] and ok["2."] and ok["3."] and ok["7."]
+    if c["constats_actifs"]:
+        assert code == 0 and c["initiatives"] > 0, res["steps"]
+    else:  # tout écarté par le nettoyage : la feuille de route refuse à juste titre (aucun constat validé)
+        assert not ok["4."] and "NO_VALIDATED_FINDINGS" in res["steps"][3]["error"]
     assert (out / "parcours.db").exists() and out.as_posix() in os.environ["STORAGE_URL"]
     assert (out / "parcours.md").read_text(encoding="utf-8").startswith("# Parcours")

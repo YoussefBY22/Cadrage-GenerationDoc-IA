@@ -1,0 +1,44 @@
+{
+ "id": "sr-2025-10",
+ "source": "Cour des comptes européenne, Rapport spécial 10/2025 (facilité pour la reprise et la résilience : réformes et recommandations par pays), CC BY 4.0. Rapport complet, en français, jamais utilisé pour l'entraînement.",
+ "fichier": "SR-2025-10_FR.pdf",
+ "url": "https://www.eca.europa.eu/ECAPublications/SR-2025-10/SR-2025-10_FR.pdf",
+ "grille_redigee_le": "2026-12-28",
+ "note": "Grille des recommandations seulement (titres relus sur le texte brut ; sous-points lettrés a), b)… ; échéance = dernier jour de la période). Constats non annotés : la couverture n'est pas notée.",
+ "recommandations": [
+  {
+   "n": 1,
+   "titre": "Garantir une couverture suffisante des principaux défis recensés dans les recommandations par pays",
+   "sous_points": 2,
+   "echeance": null
+  },
+  {
+   "n": 2,
+   "titre": "Veiller à ce que les mesures prévoient un ensemble complet de jalons et de cibles",
+   "sous_points": 0,
+   "echeance": null
+  },
+  {
+   "n": 3,
+   "titre": "Établir un cadre permettant d’évaluer les résultats des réformes",
+   "sous_points": 0,
+   "echeance": null
+  },
+  {
+   "n": 4,
+   "titre": "Évaluer la contribution des mesures relevant de la FRR aux recommandations par pays",
+   "sous_points": 0,
+   "echeance": "2026-12-31"
+  }
+ ],
+ "feuille_de_route": {
+  "axes": 4,
+  "initiatives": 5
+ },
+ "constats_attendus": [],
+ "positifs": [],
+ "a_ecarter": {
+  "methode": [],
+  "contexte": []
+ }
+}

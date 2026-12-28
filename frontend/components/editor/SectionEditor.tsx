@@ -54,7 +54,9 @@ export default function SectionEditor({ section, report, editable, onChange, onS
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editor, report, section.section_key]);
 
-  const tpv = report?.tpv;
+  // section refusée ou vide : pas de « Preuves : 100 % » (100 % de rien ne prouve rien)
+  const written = section.status !== "insufficient_evidence" && section.sentences.length > 0;
+  const tpv = written ? report?.tpv : undefined;
   return (
     <div className="section-editor">
       {tpv !== undefined && (

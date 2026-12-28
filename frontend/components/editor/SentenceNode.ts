@@ -7,7 +7,7 @@ export interface SentenceOptions {
 }
 
 
-/** Nœud « phrase » : texte brut + attributs (statut, sources). Les sources se lisent via [n]. */
+/** Nœud « phrase » : texte brut + attributs (statut, sources). Les sources se lisent via « Source n ». */
 export const SentenceNode = Node.create<SentenceOptions>({
   name: "sentence",
   group: "block",
@@ -59,7 +59,8 @@ export const SentenceNode = Node.create<SentenceOptions>({
           const b = document.createElement("button");
           b.type = "button";
           b.className = "link";
-          b.textContent = `[${i + 1}]`; // textContent : jamais de HTML interprété
+          b.textContent = m.sourceRef(i + 1); // textContent : jamais de HTML interprété
+          b.title = m.sourceRefHint(((node.attrs.sourceLabels as string[]) ?? [])[i] ?? "");
           b.setAttribute("data-source", id);
           b.addEventListener("click", () => onClick(id));
           refs.append(b);
@@ -67,7 +68,7 @@ export const SentenceNode = Node.create<SentenceOptions>({
         ((node.attrs.decisions as string[] | undefined) ?? []).forEach((id) => {
           const tag = document.createElement("span");
           tag.className = "tag";
-          tag.textContent = "D"; // décision humaine citée ; le détail est dans l'écran Décisions
+          tag.textContent = m.decisionTag; // décision humaine citée ; le détail est dans l'écran Décisions
           tag.title = m.decisionCited;
           tag.setAttribute("data-decision", id);
           refs.append(tag);

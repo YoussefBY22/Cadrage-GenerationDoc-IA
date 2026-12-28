@@ -1,0 +1,44 @@
+{
+ "id": "sr-2026-05",
+ "source": "Cour des comptes européenne, Rapport spécial 05/2026 (plans de mobilité urbaine durable), CC BY 4.0. Rapport complet, en français, jamais utilisé pour l'entraînement.",
+ "fichier": "SR-2026-05_FR.pdf",
+ "url": "https://www.eca.europa.eu/ECAPublications/SR-2026-05/SR-2026-05_FR.pdf",
+ "grille_redigee_le": "2026-12-28",
+ "note": "Grille des recommandations seulement (titres relus sur le texte brut ; sous-points lettrés a), b)… ; échéance = dernier jour de la période). Constats non annotés : la couverture n'est pas notée.",
+ "recommandations": [
+  {
+   "n": 1,
+   "titre": "Renforcer le soutien apporté aux autorités des États membres",
+   "sous_points": 2,
+   "echeance": "2027-12-31"
+  },
+  {
+   "n": 2,
+   "titre": "Effectuer un suivi des parts modales",
+   "sous_points": 0,
+   "echeance": "2026-12-31"
+  },
+  {
+   "n": 3,
+   "titre": "Promouvoir une couverture géographique adéquate par les PMUD",
+   "sous_points": 0,
+   "echeance": "2028-12-31"
+  },
+  {
+   "n": 4,
+   "titre": "Fournir une méthodologie solide pour mesurer l’évolution des émissions de gaz à effet de serre",
+   "sous_points": 0,
+   "echeance": "2028-12-31"
+  }
+ ],
+ "feuille_de_route": {
+  "axes": 4,
+  "initiatives": 5
+ },
+ "constats_attendus": [],
+ "positifs": [],
+ "a_ecarter": {
+  "methode": [],
+  "contexte": []
+ }
+}
