@@ -96,7 +96,7 @@ print(sh(f"{PY} --version").strip(), "prêt")
 #@title Étape 3 : installer Ollama et importer les modèles (5 à 10 min)
 OLLAMA = "{OLLAMA}"
 if not shutil.which("ollama"):
-    sh("apt-get install -y -qq zstd")
+    sh("apt-get update -qq && apt-get install -y -qq zstd")  # liste des paquets de Kaggle parfois périmée
     sh(f"curl -fsSL https://ollama.com/install.sh | OLLAMA_VERSION={{OLLAMA}} sh")
 SERVEUR = None
 
@@ -112,7 +112,7 @@ def demarrer(**reglages):
     global SERVEUR
     if SERVEUR:
         SERVEUR.terminate(); SERVEUR.wait(30)
-    sh("pkill -f 'ollama serve' || true"); time.sleep(2)
+    sh("pkill -f '[o]llama serve' || true"); time.sleep(2)
     env = {{k: v for k, v in os.environ.items() if not k.startswith("OLLAMA_") or k == "OLLAMA_MODELS"}}
     env.update({{k: str(v) for k, v in reglages.items()}})
     SERVEUR = subprocess.Popen(["ollama", "serve"], env=env, stdout=open(TMP / "ollama.log", "a"),
