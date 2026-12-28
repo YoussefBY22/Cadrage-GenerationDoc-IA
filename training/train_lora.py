@@ -80,7 +80,7 @@ def check_data_policy(profile: dict, examples: list[dict]) -> str | None:
     return None
 
 
-def render_prompt(system: str, user: str) -> str:
+def render_prompt(system: str, user: str, base_tag: str = "qwen3:4b") -> str:
     """Invite identique, caractère pour caractère, à celle d'Ollama (qwen3:4b, think: false).
 
     Relevé sur Ollama 0.40.17 (`/api/chat`, `_debug_render_only`, le 23/11/2026) : le gabarit de qwen3:4b
@@ -88,6 +88,14 @@ def render_prompt(system: str, user: str) -> str:
     la réponse commence donc juste après « <think> ». L'égalité est revérifiée contre Ollama à la partie 0
     (training/parts.py) et contre un relevé figé dans les tests.
     """
+    if base_tag == "qwen3:8b":
+        # Relevé le 28/12/2026 (Ollama 0.40.17, gabarit training/ollama/qwen3-8b.Modelfile, think: false) :
+        # ligne vide AVANT le texte système, « /no_think » collé au message, bloc de réflexion déjà fermé.
+        return (f"<|im_start|>system\n\n{system}<|im_end|>\n"
+                f"<|im_start|>user\n{user} /no_think<|im_end|>\n"
+                f"<|im_start|>assistant\n<think>\n\n</think>\n\n")
+    if base_tag != "qwen3:4b":
+        raise ValueError(f"invite inconnue pour {base_tag} : relever le rendu d'Ollama avant d'entraîner")
     return (f"<|im_start|>system\n{system}\n\n<|im_end|>\n"
             f"<|im_start|>user\n{user}<|im_end|>\n"
             f"<|im_start|>assistant\n<think>\n")
@@ -210,7 +218,7 @@ class TorchBackend:
         out = []
         for ex in examples:
             m = ex["messages"]
-            text = render_prompt(m[0]["content"], m[1]["content"])
+            text = render_prompt(m[0]["content"], m[1]["content"], self.p.get("base_tag", "qwen3:4b"))
             prompt = self.tok(text, add_special_tokens=False)["input_ids"]
             answer = self.tok(m[2]["content"] + "<|im_end|>", add_special_tokens=False)["input_ids"]
             if len(prompt) + len(answer) <= self.p["max_seq_len"]:

@@ -170,7 +170,7 @@ def check_parity(cfg: RunConfig, tag: str, example: dict) -> None:
     body = {"model": tag, "stream": False, "think": False, "keep_alive": 0,
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]}
     seen = export_gguf.post("/api/chat", {**body, "_debug_render_only": True})
-    ours = render_prompt(system, user)
+    ours = render_prompt(system, user, cfg.base_tag)
     if seen.get("_debug_info", {}).get("rendered_template") != ours:
         raise export_gguf.ExportError("l'invite d'entraînement diffère de celle d'Ollama")
     out = export_gguf.post("/api/chat", {
