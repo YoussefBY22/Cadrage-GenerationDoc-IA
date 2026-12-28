@@ -86,3 +86,16 @@ def test_mentions_qui_ne_sont_pas_des_titres(texte):
 ])
 def test_echeances(texte, attendu):
     assert parse_deadline(texte) == attendu
+
+
+@pytest.mark.parametrize("expr, attendu", [
+    ("35 et encadré 1", [35]),                      # rapport spécial 20/2025
+    ("42 à 45 et encadré 2", [42, 43, 44, 45]),
+    ("12 à 14 et figure 3", [12, 13, 14]),
+    ("24 et 28 à 32", [24, 28, 29, 30, 31, 32]),
+    ("4, 7 and 9-11", [4, 7, 9, 10, 11]),
+    ("50 et annexe II", [50]),
+])
+def test_points_sans_encadres_ni_figures(expr, attendu):
+    from app.services.reco_details import numbers
+    assert numbers(expr) == attendu

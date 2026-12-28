@@ -40,7 +40,8 @@ def noter(res_dir: Path, gold: dict) -> dict:
         recos.append({"n": g["n"], "trouvee": bool(r),
                       "titre_exact": bool(r) and _norm(r["titre"]) == _norm(g["titre"]),
                       "sous_points": (r or {}).get("sous_points"), "sous_points_attendus": g["sous_points"],
-                      "echeance_ok": bool(fin) and fin.isoformat() == g["echeance"]})
+                      # échéance sans date (« pour toute révision à venir ») : juste si l'outil n'en invente pas
+                      "echeance_ok": bool(r) and ((fin.isoformat() if fin else None) == g["echeance"])})
     rec_score = sum(x["trouvee"] + x["titre_exact"] + (x["sous_points"] == x["sous_points_attendus"])
                     + x["echeance_ok"] for x in recos) / (4 * len(recos))
 

@@ -1,0 +1,50 @@
+{
+ "id": "sr-2025-20",
+ "source": "Cour des comptes européenne, Rapport spécial 20/2025 (lutte contre la faim, aide au développement), CC BY 4.0. Rapport complet, en français, jamais utilisé pour l'entraînement.",
+ "fichier": "SR-2025-20_FR.pdf",
+ "url": "https://www.eca.europa.eu/ECAPublications/SR-2025-20/SR-2025-20_FR.pdf",
+ "grille_redigee_le": "2026-12-28",
+ "note": "Grille des recommandations seulement (titres relus sur le texte brut ; sous-points lettrés a), b)… ; échéance = dernier jour de la période). Constats non annotés : la couverture n'est pas notée.",
+ "recommandations": [
+  {
+   "n": 1,
+   "titre": "Améliorer le ciblage et documenter les critères utilisés pour hiérarchiser le soutien au développement dans la lutte contre la faim",
+   "sous_points": 0,
+   "echeance": "2027-12-31"
+  },
+  {
+   "n": 2,
+   "titre": "Renforcer la conception des projets de développement",
+   "sous_points": 2,
+   "echeance": "2027-12-31"
+  },
+  {
+   "n": 3,
+   "titre": "Renforcer la mise en œuvre du lien associant l’aide humanitaire, le développement et la paix",
+   "sous_points": 0,
+   "echeance": "2027-12-31"
+  },
+  {
+   "n": 4,
+   "titre": "Renforcer le cadre de suivi et d’établissement de rapports de la Commission",
+   "sous_points": 3,
+   "echeance": "2027-12-31"
+  },
+  {
+   "n": 5,
+   "titre": "Améliorer la durabilité des projets",
+   "sous_points": 0,
+   "echeance": "2027-12-31"
+  }
+ ],
+ "feuille_de_route": {
+  "axes": 5,
+  "initiatives": 8
+ },
+ "constats_attendus": [],
+ "positifs": [],
+ "a_ecarter": {
+  "methode": [],
+  "contexte": []
+ }
+}

@@ -1,0 +1,44 @@
+{
+ "id": "sr-2026-18",
+ "source": "Cour des comptes européenne, Rapport spécial 18/2026 (stratégie antifraude de la Commission), CC BY 4.0. Rapport complet, en français, jamais utilisé pour l'entraînement.",
+ "fichier": "SR-2026-18_FR.pdf",
+ "url": "https://www.eca.europa.eu/ECAPublications/SR-2026-18/SR-2026-18_FR.pdf",
+ "grille_redigee_le": "2026-12-28",
+ "note": "Grille des recommandations seulement (titres relus sur le texte brut ; sous-points lettrés a), b)… ; échéance = dernier jour de la période). Constats non annotés : la couverture n'est pas notée.",
+ "recommandations": [
+  {
+   "n": 1,
+   "titre": "Renforcer la surveillance institutionnelle et l’obligation de rendre compte en ce qui concerne les stratégies antifraude",
+   "sous_points": 0,
+   "echeance": "2027-12-31"
+  },
+  {
+   "n": 2,
+   "titre": "Renforcer l’évaluation des risques de fraude",
+   "sous_points": 2,
+   "echeance": "2028-12-31"
+  },
+  {
+   "n": 3,
+   "titre": "Renforcer les plans d’action de la stratégie antifraude",
+   "sous_points": 0,
+   "echeance": "2028-12-31"
+  },
+  {
+   "n": 4,
+   "titre": "Améliorer le suivi et l’établissement de rapports à l’échelle de la Commission",
+   "sous_points": 2,
+   "echeance": "2028-12-31"
+  }
+ ],
+ "feuille_de_route": {
+  "axes": 4,
+  "initiatives": 6
+ },
+ "constats_attendus": [],
+ "positifs": [],
+ "a_ecarter": {
+  "methode": [],
+  "contexte": []
+ }
+}

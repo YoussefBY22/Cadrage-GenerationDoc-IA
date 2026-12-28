@@ -37,9 +37,27 @@ def test_noter(tmp_path):
     assert "Couverture" not in noter.markdown(n) and "couverture 33 %" in noter.markdown(n)
 
 
-def test_grille_reelle_coherente():
+def test_grilles_reelles_coherentes():
     from pathlib import Path
-    g = json.loads(Path("eval/jeu_or/eca-24-2026-abrege.json").read_text(encoding="utf-8"))
-    assert [r["n"] for r in g["recommandations"]] == [1, 2, 3, 4]
-    ecart = set(g["a_ecarter"]["methode"]) | set(g["a_ecarter"]["contexte"])
-    assert not ecart & {p for c in g["constats_attendus"] for p in c["paragraphes"]}
+    grilles = sorted(Path("eval/jeu_or").glob("*.json"))
+    assert len(grilles) >= 5
+    for f in grilles:
+        g = json.loads(f.read_text(encoding="utf-8"))
+        ns = [r["n"] for r in g["recommandations"]]
+        assert ns == list(range(1, len(ns) + 1)), f.name
+        assert all(r["titre"] and r["sous_points"] >= 0 for r in g["recommandations"]), f.name
+        fdr = g["feuille_de_route"]
+        assert fdr["axes"] == len(ns), f.name
+        assert fdr["initiatives"] == sum(max(1, r["sous_points"]) for r in g["recommandations"]), f.name
+        ecart = set(g["a_ecarter"]["methode"]) | set(g["a_ecarter"]["contexte"])
+        assert not ecart & {p for c in g["constats_attendus"] for p in c["paragraphes"]}, f.name
+
+
+def test_echeance_sans_date(tmp_path):
+    gold = {**GOLD, "recommandations": [{**GOLD["recommandations"][0], "echeance": None}], "constats_attendus": []}
+    run = {"label": "t", "date": "d", "total_seconds": 1, "steps": [], "counts": {"recommandations_detail": [
+        {"n": 1, "titre": "Promouvoir le transfert", "sous_points": 2, "echeance": "Pour toute révision à venir"}]}}
+    (tmp_path / "parcours.json").write_text(json.dumps(run), encoding="utf-8")
+    n = noter.noter(tmp_path, gold)
+    assert n["recommandations"]["score"] == 1.0 and n["constats"]["couverture"] is None
+    assert "non notée" in noter.markdown(n)

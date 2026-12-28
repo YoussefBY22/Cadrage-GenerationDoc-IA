@@ -68,6 +68,11 @@ def where(spans: list[Span], pos: int) -> Span | None:
 def numbers(expr: str) -> list[int]:
     """« 18 à 26 » → 18…26 ; « 24 et 28 à 32 » → 24, 28…32 ; « 57 à 71 » ; « 4, 7 and 9-11 »."""
     out: list[int] = []
+    # « point 35 et encadré 1 », « points 12 à 14 et figure 3 » : le numéro d'un encadré, d'une figure, d'un
+    # tableau ou d'une annexe n'est pas un paragraphe
+    expr = re.sub(r"\b(?:encadrés?|figures?|tableaux?|annexes?|graphiques?|box(?:es)?|tables?|annex(?:es)?)"
+                  r"\s+(?:[IVX]+|\d{1,3})(?:\s*(?:à|to|et|and|,|-|–)\s*(?:[IVX]+|\d{1,3}))*", " ", expr,
+                  flags=re.IGNORECASE)
     for a, b in re.findall(r"(\d{1,3})(?:\s*(?:à|to|-|–)\s*(\d{1,3}))?", expr):
         lo, hi = int(a), int(b) if b else int(a)
         if hi < lo or hi - lo > 80:
