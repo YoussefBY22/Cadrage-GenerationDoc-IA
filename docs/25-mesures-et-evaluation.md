@@ -94,9 +94,37 @@ désormais ce chemin. Mesures du 28/12/2026 sur Kaggle (1 × T4), modèle `cadra
   le risque de réponses différentes.
 - Sur un T4, un rapport complet de 65 pages passe en **moins de 8 minutes** du PDF au CdC. Sur le PC de démonstration,
   ce serait environ 3 à 4 fois plus long.
-- Le **CdC reste presque vide** sur un rapport d'audit seul, comme attendu (§ 5).
+- Le **CdC reste presque vide** sur un rapport d'audit seul, comme attendu (§ 6).
 
-## 5. Limites honnêtes
+## 5. Règle « introduction » et modèle 8b entraîné (29/12/2026)
+
+Même rapport (24/2026 abrégé), même chemin que l'interface, Kaggle 1 × T4 avec Flash Attention + cache 8 bits, code
+`main` au commit 2497922 (règle qui écarte les constats placés avant les observations). Une seule exécution chacun.
+
+| | 4b entraîné (K2) | **8b entraîné (K5)** |
+|---|---|---|
+| Durée totale | 7,0 min | 12,6 min |
+| … dont lecture + nettoyage des constats | 4,8 min | 10,2 min |
+| Recommandations / axes / initiatives | 100 % · 4 / 10 | 100 % · 4 / 10 |
+| Constats gardés | 30 (+ 26 écartés) | 43 (+ 35 écartés) |
+| **Constats attendus retrouvés** | 16 / 30 (53 %) | **20 / 30 (67 %)** |
+| … R1 / R2 / R3 / R4 | 10/17, 1/4, 5/5, 0/4 | 11/17, 3/4, 5/5, 1/4 |
+| Constats pris dans la méthode ou le contexte | **1** (§ 98) | 4 (§ 27, 31, 61, 66) |
+| Points positifs présentés comme problèmes | 1 | 0 |
+| TdR rédigées / refusées (sur 6) | 2 / 4 | 1 / 5 |
+| CdC rédigées / refusées (sur 5) | 1 / 4 | 2 / 3 |
+
+**Lecture** :
+- La **règle « introduction »** fait son effet : le 4b ne prend plus que 1 constat de contexte (6 le 28/12). Elle
+  écarte aussi quelques vrais constats : couverture 53 % contre 57-63 % avant, à confirmer sur plusieurs exécutions.
+- Le **8b entraîné retrouve plus de constats** (67 %), surtout pour R2 et R4, les points faibles du 4b. Il reste
+  sous le 14b non entraîné (87 %, § 3), mais avec moins de bruit (4 contre 13).
+- Il est **1,8 fois plus lent** et demande environ 6 Go de mémoire graphique : impossible sur le PC de démonstration
+  (4 Go), possible sur un serveur à 16 Go. Le 4b reste le modèle par défaut.
+- Test hors parcours (205 exemples jamais vus) : le 8b entraîné refuse à bon escient 31 / 31 fois, n'écrit aucune phrase
+  bloquante, mais ne détecte pas mieux les conflits que le 4b (9 / 24 contre 11 / 24).
+
+## 6. Limites honnêtes
 
 - Le jeu de référence est encore petit : **un seul** rapport a des constats annotés.
 - Les annotations sont faites par une seule personne ; il n'y a pas de double relecture.
