@@ -41,6 +41,10 @@ Le quota (environ 30 h par semaine) s'use **même quand le GPU ne calcule pas** 
 | K2 | idem | + Flash Attention + cache KV q8_0 | gain des réglages mémoire |
 | K3 | idem | + fenêtre 16 384 jetons | effet d'une fenêtre plus longue (qualité, temps) |
 | K4 (option) | qwen3:14b, sans entraînement | Flash Attention + q8_0, fenêtre 8 192 | ce qu'apporte un modèle plus gros |
+| K5 | cadrage-8b-lora (notre 8b entraîné) | réglages de K2 | ce qu'apporte notre entraînement en 8b |
+
+Pour K5, ajoute aussi en entrée la sortie du carnet `cadrage-entrainement-8b` (Add Input → Notebook output).
+Choisis les configurations à l'étape 4 (`A_LANCER`).
 
 Lance les cellules **une par une, dans l'ordre**. À la fin, télécharge `resultats-parcours.zip` (onglet Output).
 """
@@ -66,13 +70,15 @@ try:
 except OSError:
     raise RuntimeError("Pas d'Internet : Session options → Internet → On (compte vérifié par téléphone).")
 
-ENTREE = next((p.parent.parent for p in Path("/kaggle/input").glob("**/cadrage-4b-lora/model.gguf")), None)
-if ENTREE is None:
-    raise RuntimeError("Jeu de données introuvable : Add Input → cadrage-parcours (avec cadrage-4b-lora/model.gguf).")
+# Tous les modèles trouvés dans les entrées : jeu cadrage-parcours (4b) et, si ajoutée, la sortie du carnet
+# d'entraînement 8b (Add Input → Notebook output → cadrage-entrainement-8b).
+MODELES = {p.parent.name: p for p in sorted(Path("/kaggle/input").glob("**/cadrage-*-*/model.gguf"))}
+if not MODELES:
+    raise RuntimeError("Aucun modèle : Add Input → cadrage-parcours (avec cadrage-4b-lora/model.gguf).")
 PDFS = sorted(Path("/kaggle/input").glob("**/*.pdf"))
 if not PDFS:
     raise RuntimeError("Aucun PDF dans les entrées : ajoute au moins un rapport public au jeu de données.")
-print("Modèles :", ENTREE)
+print("Modèles :", {n: str(p) for n, p in MODELES.items()})
 print("Rapports :", [p.name for p in PDFS])
 TMP = Path("/kaggle/temp"); TMP.mkdir(exist_ok=True)
 RES = Path("/kaggle/working/resultats-parcours"); RES.mkdir(parents=True, exist_ok=True)
@@ -124,11 +130,9 @@ def demarrer(**reglages):
     raise RuntimeError("Ollama ne démarre pas : voir /kaggle/temp/ollama.log")
 
 demarrer()
-modelfile = (REPO / "training/ollama/qwen3-4b.Modelfile").read_text(encoding="utf-8")
-for nom in ("cadrage-4b-lora", "cadrage-4b-base"):
-    gguf = ENTREE / nom / "model.gguf"
-    if not gguf.exists():
-        print("absent, ignoré :", gguf); continue
+for nom, gguf in MODELES.items():
+    taille = nom.split("-")[1]  # cadrage-8b-lora → 8b : gabarit propre à chaque taille
+    modelfile = (REPO / f"training/ollama/qwen3-{{taille}}.Modelfile").read_text(encoding="utf-8")
     mf = TMP / f"{{nom}}.Modelfile"
     mf.write_text(f"FROM {{gguf}}\\n" + "\\n".join(l for l in modelfile.splitlines() if not l.startswith("FROM")),
                   encoding="utf-8")
@@ -138,15 +142,22 @@ print(sh("ollama list"))
 '''),
     ("code", '''
 #@title Étape 4 : fonction de mesure (instantané)
+A_LANCER = ["K2", "K5"]  # à lancer : K2 = 4b entraîné, K5 = 8b entraîné (K1, K3, K4 : voir le tableau)
 BASE_ENV = {"LLM_PROVIDER": "ollama", "OLLAMA_EMBEDDING_MODEL": "bge-m3", "OLLAMA_THINK": "false",
             "LLM_TIMEOUT_SECONDS": "900", "OLLAMA_BASE_URL": "http://127.0.0.1:11434", "PYTHONIOENCODING": "utf-8"}
-PROPOSITION = "cadrage-4b-base" if (ENTREE / "cadrage-4b-base/model.gguf").exists() else "cadrage-4b-lora"
+
+def proposition(modele):
+    """Le modèle de base de même taille rédige les propositions (comme dans l'application), sinon le même."""
+    base = modele.replace("-lora", "-base")
+    return base if base in MODELES else modele
 
 def mesurer(nom, modele="cadrage-4b-lora", serveur=None, client=None):
     """Une configuration : Ollama redémarré avec `serveur`, puis le parcours complet sur chaque PDF."""
+    if nom.split("-")[0] not in A_LANCER:
+        print("non demandé, ignoré :", nom); return
     demarrer(**(serveur or {}))
     env = {**os.environ, **BASE_ENV, "OLLAMA_GENERATION_MODEL": modele,
-           "OLLAMA_PROPOSAL_MODEL": PROPOSITION if modele.startswith("cadrage") else modele,
+           "OLLAMA_PROPOSAL_MODEL": proposition(modele),
            **{k: str(v) for k, v in (serveur or {}).items()}, **{k: str(v) for k, v in (client or {}).items()}}
     for pdf in PDFS:
         out = RES / nom / pdf.stem
@@ -177,11 +188,17 @@ mesurer("K3-fenetre-16k",
 '''),
     ("code", '''
 #@title K4 (option) : modèle plus gros, qwen3:14b sans entraînement (30 à 60 min, 9 Go à télécharger)
-demarrer()
-sh("ollama pull qwen3:14b")
+if "K4" in A_LANCER:
+    demarrer()
+    sh("ollama pull qwen3:14b")
 mesurer("K4-qwen3-14b", modele="qwen3:14b",
         serveur={"OLLAMA_FLASH_ATTENTION": "1", "OLLAMA_KV_CACHE_TYPE": "q8_0"},   # les deux T4
         client={"OLLAMA_NUM_CTX": "8192"})
+'''),
+    ("code", '''
+#@title K5 : notre modèle 8b entraîné (cadrage-8b-lora), réglages de K2 (20 à 40 min)
+mesurer("K5-cadrage-8b-lora", modele="cadrage-8b-lora",
+        serveur={"CUDA_VISIBLE_DEVICES": "0", "OLLAMA_FLASH_ATTENTION": "1", "OLLAMA_KV_CACHE_TYPE": "q8_0"})
 '''),
     ("code", '''
 #@title Résumé : tableau comparatif et archive à télécharger (1 min)
