@@ -183,6 +183,11 @@ fidèles 97-99 % → **100 %** ; temps par section (p95) 37 s → **24 s**.
 erreur de sens sur 20 ; TdR et cahier des charges encore faibles (voir Limites et
 [`docs/24`](docs/24-parcours-en-images.md)).
 
+**Mesuré par un banc automatique** (rapport de 39 pages, grille de référence, détail : [`docs/25`](docs/25-mesures-et-evaluation.md)) :
+du PDF au cahier des charges en **18 min sur le portable**, **7 min sur un GPU T4** ; recommandations relevées à
+**100 %** sur 5 rapports 2025-2026 ; constats attendus retrouvés **53 %** avec le modèle 4b, **67 %** avec un modèle 8b
+entraîné (mais 12,6 min).
+
 ## Dashboard Power BI
 
 **Pour qui, pour quoi.** L'application sert à produire ; le tableau de bord sert à **piloter** : le consultant voit
@@ -216,8 +221,9 @@ Tout le détail (chemin des données, dimensions et faits, modèle Power BI, mes
 | 1 (23/11) | Colab, GPU T4 | 33 exemples | quelques minutes (25 pas) | réponses vides : format des réponses différent de celui imposé par Ollama ; non adopté |
 | **v4** (24/11) | Colab, GPU T4 | 341 exemples | **21 min** | meilleure version au pas 80 ; **adopté** |
 | v5 (25/11) | Kaggle, GPU T4 | 441 exemples (dont 100 « axes ») | **43 min** | équivalent à v4 ; v4 gardé |
+| 8b (29/12) | Kaggle, GPU T4 | mêmes données, modèle Qwen3-8B | **≈ 37 min** (120 pas) | plus de constats retrouvés, 1,8 fois plus lent ; option serveur, 4b gardé |
 
-Au total : **~1 h 05 d'entraînement**, environ **6 h de GPU gratuit** en comptant préparation, exports et tests
+Au total : **~1 h 40 d'entraînement**, environ **9 h de GPU gratuit** en comptant préparation, exports et tests
 (estimation). Données : 675 exemples tirés de rapports publics de la Cour des comptes européenne 2023-2026 (licence
 CC BY 4.0), découpés **par rapport** entre entraînement, validation et test. Tout est expliqué simplement, pas à pas :
 [`docs/20-comprendre-l-apprentissage.md`](docs/20-comprendre-l-apprentissage.md).
@@ -244,10 +250,11 @@ Relevées en refaisant tout le parcours en consultant expert (détail : [`docs/2
 
 | Usage | Matériel | Effet |
 |---|---|---|
-| Développement (mesuré) | portable, GTX 1650 4 Go, 16 Go de RAM | fonctionne ; ~22 min par feuille de route |
+| Développement (mesuré) | portable, GTX 1650 4 Go, 16 Go de RAM | fonctionne ; ~18 min du PDF au cahier des charges |
+| GPU 16 Go (mesuré sur Kaggle, T4) | serveur ou poste avec GPU de 16 Go | 7 min avec le 4b, 12,6 min avec le 8b entraîné |
 | Poste d'un consultant | GPU 16 Go (ex. RTX 4070 Ti Super / 4080), 32 Go de RAM | modèle entier sur GPU, fenêtre 8 000-16 000 jetons : quelques minutes (estimation) |
 | Serveur d'équipe | GPU 24-48 Go (ex. L4, L40S, RTX 6000 Ada), vLLM | plusieurs consultants, modèle 8-14B, fenêtre 32 000 jetons (estimation) |
-| Entraînement | 1 GPU 16-24 Go pour QLoRA d'un modèle 4B (mesuré sur T4 16 Go) ; 48-80 Go pour 8-14B | entraînement sur site, sans Colab ni Kaggle |
+| Entraînement | 1 GPU 16 Go pour QLoRA d'un modèle 4B ou 8B (mesuré sur T4 16 Go) ; 24-48 Go pour 14B | entraînement sur site, sans Colab ni Kaggle |
 
 ## Prochaines étapes
 
@@ -262,6 +269,8 @@ Détail, ordre et méthode : [`docs/21-vision-et-prochaines-etapes.md`](docs/21-
 4. **Feuille de route datée** (mois, sprints) depuis une date de départ et des durées ; **CdC sur sommaire importé**,
    consignes par section (« améliore la section X avec le document Y »).
 5. **Contrôle du diagnostic** avant usage (documents manquants, incohérences), au choix du consultant.
+6. **Fiabiliser la mesure** : 3 exécutions par réglage, constats annotés sur plusieurs rapports, puis entraînement v6
+   (conflits, objectifs de TdR) comparé avec le même banc ([`docs/25`](docs/25-mesures-et-evaluation.md)).
 
 ## Démarrer (Windows, PowerShell)
 
@@ -297,7 +306,7 @@ llama.cpp (GGUF Q4_K_M) · Next.js 15 · TipTap · Playwright · python-docx / p
 | [`docs/21-vision-et-prochaines-etapes.md`](docs/21-vision-et-prochaines-etapes.md) | vision cible, apprentissage par les corrections, plan |
 | [`docs/23-versions-de-l-application.md`](docs/23-versions-de-l-application.md) | ce que fait chaque version (V4.0, V4.1, V4.2), revue experte, prochain entraînement |
 | [`docs/24-parcours-en-images.md`](docs/24-parcours-en-images.md) | le parcours complet en captures, relu par un expert (erreurs comprises) |
-| [`docs/25-mesures-et-evaluation.md`](docs/25-mesures-et-evaluation.md) | temps et qualité mesurés : PC contre GPU, modèle 4b contre 14b, jeu de référence de 5 rapports |
+| [`docs/25-mesures-et-evaluation.md`](docs/25-mesures-et-evaluation.md) | temps et qualité mesurés : PC contre GPU, modèles 4b, 8b entraîné et 14b, jeu de référence de 5 rapports |
 | [`docs/22-business-intelligence.md`](docs/22-business-intelligence.md) · [`docs/07-entrepot-bi.md`](docs/07-entrepot-bi.md) | business intelligence : entrepôt, modèle Power BI, pages, règles |
 | [`docs/01-cahier-des-charges.md`](docs/01-cahier-des-charges.md) · [`docs/06-architecture.md`](docs/06-architecture.md) | besoin, exigences, architecture |
 | [`docs/lots/AXES.md`](docs/lots/AXES.md) · [`docs/lots/`](docs/lots/) | comptes rendus techniques |

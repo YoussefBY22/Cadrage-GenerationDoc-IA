@@ -1,4 +1,4 @@
-# 20 — Comprendre l'apprentissage du modèle (les trois entraînements, expliqués simplement)
+# 20 — Comprendre l'apprentissage du modèle (les quatre entraînements, expliqués simplement)
 
 > Tous les chiffres viennent des journaux d'entraînement et des tests réels (Colab, Kaggle, PC). Détails techniques :
 > [`19-entrainement-et-tests-reels.md`](19-entrainement-et-tests-reels.md).
@@ -37,7 +37,7 @@ extraire des constats, ranger des constats en axes.
 | **Export (GGUF, Q4_K_M)** | Le modèle + son calque sont fusionnés puis compressés (2,5 Go) au format que lit Ollama, le moteur qui fait tourner le modèle sur le PC. |
 | **Parties** | Colab et Kaggle gratuits peuvent couper : l'entraînement est découpé en parties qui reprennent là où la précédente s'est arrêtée. |
 
-## 4. Les trois entraînements, dans l'ordre
+## 4. Les quatre entraînements, dans l'ordre
 
 ### Essai 1 — 23/11 au soir, Colab (GPU T4 gratuit) : raté, mais utile
 
@@ -106,13 +106,41 @@ extraire des constats, ranger des constats en axes.
   (2) certaines tâches se règlent mieux **par le code** que par l'entraînement : depuis le 25/11, l'application
   range les constats par le sens (comparaison de vecteurs), et le modèle ne fait que **nommer** chaque axe.
 
-## 5. Ce que les trois essais nous ont appris, en résumé
+### 8b — 29/12, Kaggle (T4) : réussi, meilleur sur les constats, mais trop lourd pour le PC
+
+- **Pourquoi** : sur Kaggle, le modèle qwen3:14b **non entraîné** retrouvait 87 % des constats attendus contre 60-70 %
+  pour notre 4b. Question : un modèle plus gros, **entraîné** avec nos exemples, fait-il mieux ?
+- **Quoi** : Qwen3-8B, même méthode (QLoRA 4 bits), mêmes données que v5 (441 exemples d'entraînement), profil
+  `training/profiles/kaggle-8b.yaml` ; séquences un peu plus courtes (1 536 jetons) pour tenir dans les 16 Go du T4.
+- **Deux échecs utiles avant la réussite** : le contrôle « preuve » du carnet a arrêté l'entraînement deux fois,
+  avant tout calcul coûteux, parce que l'invite d'entraînement ne correspondait pas exactement à celle d'Ollama pour
+  qwen3:8b (gabarit différent du 4b, avec `/no_think`). Corrigé (PR #38, #39) : chaque taille a son gabarit.
+- **Déroulé** : 18,7 s par pas ; meilleure erreur de validation **0,147 au pas 100** (v5 : 0,155) ; arrêt anticipé au
+  pas 120 ; le pas 100 est exporté (`cadrage-8b-lora`, ~5 Go).
+- **Test (205 exemples jamais vus), base 8b → 8b entraîné** (4b entraîné entre parenthèses) :
+
+| Tâche | Base 8b | 8b entraîné | (4b entraîné) |
+|---|---|---|---|
+| Refus justes | 4/31 | **31/31** | (29-31/31) |
+| Extraction | 16/31 | 29/31 | (31/31) |
+| Position | 45/50 | 48/50 | (49-50/50) |
+| Conflit | 11/24 | 9/24 | (11/24) |
+| Axes : paires bien rangées | 61 % | 54 % | (57 %) |
+| Phrases bloquantes | 3 | **0** | — |
+
+- **Dans le parcours complet** (même rapport, même GPU, [`25`](25-mesures-et-evaluation.md) § 5) : 67 % des constats
+  attendus retrouvés contre 53 % pour le 4b, mais 12,6 min contre 7,0.
+- **Décision** : le 4b reste le modèle par défaut (il tient dans 4 Go) ; le 8b entraîné est une **option pour un
+  serveur** avec un GPU de 16 Go ou plus.
+
+## 5. Ce que les essais nous ont appris, en résumé
 
 1. **Le format compte plus que tout** : un ordre de champs différent suffit à rendre le modèle muet (essai 1).
 2. **Peu d'exemples, mais justes, suffisent pour un comportement** (refuser, citer, extraire : 341 exemples, 21 min).
 3. **Une tâche difficile demande beaucoup d'exemples** (conflit, axes) : 35 ou 100 ne suffisent pas.
 4. **L'arrêt anticipé protège** contre l'apprentissage par cœur ; on exporte toujours la meilleure version.
 5. **On mesure avant d'adopter** : test sur des rapports jamais vus, puis test dans l'application, puis vrai rapport.
+7. **Plus gros n'est pas gratuit** (essai 8b) : meilleur sur les constats, mais presque 2 fois plus lent ; le choix dépend du matériel.
 6. **Le code et le modèle se complètent** : le code range et vérifie (fiable), le modèle lit et rédige (souple).
 
 ## 6. Limites de Colab et de Kaggle gratuits (mesurées)
