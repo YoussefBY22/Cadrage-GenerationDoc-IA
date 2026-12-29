@@ -1,5 +1,24 @@
 # STATUS — Phases A à G1 hors ligne (nuit 1), puis passage au réel (nuit 2, 22/11/2026)
 
+> **État au 29/12/2026.** Tout est fusionné dans `main` (PR #33 à #41, CI verte). Détail : [`25-mesures-et-evaluation.md`](25-mesures-et-evaluation.md).
+>
+> | Fait et vérifié (25 → 29/12) | Preuve |
+> |---|---|
+> | Détection des recommandations robuste aux gabarits 2025-2026 : 21/21 sur 5 rapports | PR #33, #36, docs/25 § 2 |
+> | Banc de mesure : parcours chronométré par le chemin de l'interface, correcteur, grilles de référence | PR #34, #36, `backend/eval/` |
+> | Parcours complet sur GPU Kaggle (T4) : 18 min sur le PC → 7 min | PR #34, #35, docs/25 § 3-4 |
+> | Règle « introduction » : constats avant les observations écartés (bruit de contexte 6 → 1) | PR #37, docs/25 § 5 |
+> | Modèle 8b entraîné (Qwen3-8B, QLoRA, Kaggle) : 67 % des constats attendus contre 53 % (4b), 1,8 fois plus lent ; 4b gardé par défaut | PR #37-#40, docs/20, docs/25 § 5 |
+>
+> | Reste à faire, dans l'ordre | |
+> |---|---|
+> | 1. Trois exécutions par réglage avant de conclure sur un petit écart | mesure |
+> | 2. Vérifier les vrais constats écartés par la règle « introduction » (couverture 57-63 % → 53 %) | qualité |
+> | 3. Annoter les constats de 1 ou 2 autres rapports | mesure |
+> | 4. Bruit restant (§ 98), TdR et CdC peu rédigés, conflits (9-11/24) → paquet v6 puis entraînement | modèle |
+> | 5. Prochaines étapes produit de la phase précédente (journal des corrections, comptes, feuille de route datée) | docs/21 § 6 |
+>
+
 > **Clôture de phase — 25/11/2026 (soir).** Tout est fusionné dans `main` (PR #19 à #24). Vision et plan :
 > [`21-vision-et-prochaines-etapes.md`](21-vision-et-prochaines-etapes.md).
 >
